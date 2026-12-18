@@ -173,6 +173,38 @@ describe("buildPayload", () => {
     });
   });
 
+  describe("PIX", () => {
+    it("monta o BR Code estático pelo buildPayload", () => {
+      const result = buildPayload(
+        "pix",
+        formsWith("pix", {
+          key: "123e4567-e12b-12d1-a456-426655440000",
+          name: "Fulano de Tal",
+          city: "Sao Paulo",
+          amount: "",
+          description: "",
+        }),
+      );
+
+      expect(result).toEqual({
+        value:
+          "00020101021126580014br.gov.bcb.pix0136123e4567-e12b-12d1-a456-4266554400005204000053039865802BR5913FULANO DE TAL6009SAO PAULO62070503***630491D7",
+        errors: {},
+      });
+    });
+
+    it("devolve erros por campo quando faltam dados", () => {
+      const result = buildPayload("pix", INITIAL_FORMS);
+
+      expect(result.value).toBeNull();
+      expect(result.errors).toEqual({
+        pixKey: "Informe a chave Pix.",
+        pixName: "Informe o nome do recebedor.",
+        pixCity: "Informe a cidade do recebedor.",
+      });
+    });
+  });
+
   describe("E-mail", () => {
     it("monta mailto com assunto e corpo codificados", () => {
       const result = buildPayload(
@@ -260,6 +292,54 @@ describe("buildPayload", () => {
       expect(
         buildPayload("sms", formsWith("sms", { number: "xyz", message: "" })).errors.smsNumber,
       ).toMatch(/número válido/);
+    });
+  });
+
+  describe("WhatsApp", () => {
+    it("monta o link oficial com DDI e mensagem codificada", () => {
+      const result = buildPayload(
+        "whatsapp",
+        formsWith("whatsapp", {
+          number: "+55 (85) 98666-7394",
+          message: "Olá! Quero saber mais.",
+        }),
+      );
+
+      expect(result).toEqual({
+        value:
+          "https://api.whatsapp.com/send/?phone=5585986667394&text=Ol%C3%A1!%20Quero%20saber%20mais.&type=phone_number&app_absent=0",
+        errors: {},
+      });
+    });
+
+    it("sem mensagem reproduz o formato com &text&", () => {
+      const result = buildPayload(
+        "whatsapp",
+        formsWith("whatsapp", { number: "5585986667394", message: "" }),
+      );
+
+      expect(result.value).toBe(
+        "https://api.whatsapp.com/send/?phone=5585986667394&text&type=phone_number&app_absent=0",
+      );
+    });
+
+    it("valida número obrigatório, curto, longo ou com letras", () => {
+      expect(buildPayload("whatsapp", INITIAL_FORMS).errors.whatsappNumber).toBe(
+        "Informe o número do WhatsApp.",
+      );
+
+      for (const number of [
+        "1234567",
+        "5585abc",
+        "1234567890123456",
+      ]) {
+        const result = buildPayload(
+          "whatsapp",
+          formsWith("whatsapp", { number, message: "" }),
+        );
+        expect(result.value).toBeNull();
+        expect(result.errors.whatsappNumber).toMatch(/DDI/);
+      }
     });
   });
 });

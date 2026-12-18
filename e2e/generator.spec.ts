@@ -2,6 +2,7 @@ import fs from "node:fs/promises";
 import { expect, test, type Page } from "@playwright/test";
 import jsQR from "jsqr";
 import { PNG } from "pngjs";
+import { formatCrc16 } from "../lib/qr/pix";
 
 const PREVIEW_CANVAS =
   'section[aria-label^="Prévia e download"] [role="img"][aria-label*="Prévia do QR Code"] canvas';
@@ -115,8 +116,7 @@ test.describe("QR Studio — desktop", () => {
     page.on("request", (request) => {
       const url = request.url();
       const isLocal =
-        url.startsWith("http://localhost:3100") ||
-        url.startsWith("ws://localhost:3100");
+        /^(https?|wss?):\/\/localhost(:\d+)?(\/|$)/.test(url);
       if (!isLocal && !url.startsWith("data:") && !url.startsWith("blob:")) {
         externalRequests.push(url);
       }
@@ -211,8 +211,7 @@ test.describe("QR Studio — desktop", () => {
     page.on("request", (request) => {
       const requestUrl = request.url();
       const isLocal =
-        requestUrl.startsWith("http://localhost:3100") ||
-        requestUrl.startsWith("ws://localhost:3100");
+        /^(https?|wss?):\/\/localhost(:\d+)?(\/|$)/.test(requestUrl);
       if (!isLocal) externalRequests.push(requestUrl);
     });
 
@@ -272,7 +271,7 @@ test.describe("QR Studio — desktop", () => {
     expect(externalRequests).toEqual([]);
   });
 
-  test("E-mail, telefone, SMS e texto geram payloads corretos", async ({ page }) => {
+  test("E-mail, telefone, SMS, WhatsApp e texto geram payloads corretos", async ({ page }) => {
     await gotoApp(page);
 
     await clickType(page, "text");
@@ -303,6 +302,80 @@ test.describe("QR Studio — desktop", () => {
     await waitForPreview(page);
     result = await downloadPng(page, 512);
     expect(result.image.text).toBe("SMSTO:+5511988887777:Oi! Chegando em 10 min.");
+
+    await clickType(page, "whatsapp");
+
+    // Número sem DDI suficiente → erro e downloads desativados.
+    await page.locator("#whatsapp-number").fill("123");
+    await page.locator("#whatsapp-number").blur();
+    await expect(
+      page.getByText("Digite um número válido com DDI (país). Ex.: +55 85 98666-7394."),
+    ).toBeVisible();
+    await expect(page.getByRole("button", { name: PNG_BUTTON })).toBeDisabled();
+
+    await page.locator("#whatsapp-number").fill("+55 (85) 98666-7394");
+    await page.locator("#whatsapp-message").fill("Olá! Vim pelo QR Code 😉");
+    await waitForPreview(page);
+    result = await downloadPng(page, 512);
+    expect(result.image.text).toBe(
+      "https://api.whatsapp.com/send/?phone=5585986667394&text=Ol%C3%A1!%20Vim%20pelo%20QR%20Code%20%F0%9F%98%89&type=phone_number&app_absent=0",
+    );
+
+    // Sem mensagem, o link segue exatamente o formato do WhatsApp.
+    await page.locator("#whatsapp-message").fill("");
+    await waitForPreview(page);
+    result = await downloadPng(page, 512);
+    expect(result.image.text).toBe(
+      "https://api.whatsapp.com/send/?phone=5585986667394&text&type=phone_number&app_absent=0",
+    );
+  });
+
+  test("PIX: valida chave, monta BR Code com valor e CRC e baixa PNG", async ({ page }) => {
+    await gotoApp(page);
+    await clickType(page, "pix");
+
+    // Chave sem formato reconhecido → erro e downloads desativados.
+    await page.locator("#pix-key").fill("123");
+    await page.locator("#pix-key").blur();
+    await expect(
+      page.getByText(
+        "Digite uma chave Pix válida: CPF, CNPJ, e-mail, telefone com +55 ou chave aleatória.",
+      ),
+    ).toBeVisible();
+    await expect(page.getByRole("button", { name: PNG_BUTTON })).toBeDisabled();
+
+    await page.locator("#pix-key").fill("123e4567-e12b-12d1-a456-426655440000");
+    await page.locator("#pix-name").fill("Fulano de Tal");
+    await page.locator("#pix-city").fill("Sao Paulo");
+    await waitForPreview(page);
+
+    // Sem valor nem descrição: BR Code de referência, com CRC 91D7.
+    let result = await downloadPng(page, 512);
+    expect(result.download.suggestedFilename()).toMatch(
+      /^qr-code-pix-\d{8}-\d{4}\.png$/,
+    );
+    expect(result.image.text).toBe(
+      "00020101021126580014br.gov.bcb.pix0136123e4567-e12b-12d1-a456-4266554400005204000053039865802BR5913FULANO DE TAL6009SAO PAULO62070503***630491D7",
+    );
+
+    // Valor e descrição entram no TLV e o CRC é recalculado.
+    await page.locator("#pix-amount").fill("R$ 1.234,56");
+    await page.locator("#pix-description").fill("Pedido 42");
+    await waitForPreview(page);
+    result = await downloadPng(page, 512);
+    const payload = result.image.text ?? "";
+    expect(payload).toBe(
+      "00020101021126710014br.gov.bcb.pix0136123e4567-e12b-12d1-a456-4266554400000209Pedido 4252040000530398654071234.565802BR5913FULANO DE TAL6009SAO PAULO62070503***63042A22",
+    );
+    expect(payload.slice(-4)).toBe(formatCrc16(payload.slice(0, -4)));
+
+    // A chave aleatória deixa só 37 caracteres para a descrição.
+    await page.locator("#pix-description").fill("a".repeat(38));
+    await page.locator("#pix-description").blur();
+    await expect(
+      page.getByText("Com essa chave, a descrição pode ter até 37 caracteres."),
+    ).toBeVisible();
+    await expect(page.getByRole("button", { name: PNG_BUTTON })).toBeDisabled();
   });
 
   test("aparência: paletas, HEX, contraste, estilos, logotipo e correção H", async ({ page }) => {

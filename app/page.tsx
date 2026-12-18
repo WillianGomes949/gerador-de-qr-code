@@ -32,7 +32,7 @@ const TIPS = [
 ];
 
 const FEATURES = [
-  "6 tipos de conteúdo",
+  "8 tipos de conteúdo",
   "PNG até 2048 px",
   "SVG vetorial",
   "Logotipo com placa branca",
@@ -93,7 +93,7 @@ export default function Home() {
               Sem cadastro, sem upload, sem rastreio
             </span>
             <span className="hidden font-mono text-[11px] uppercase tracking-[0.2em] text-muted md:inline">
-              link · texto · wi-fi · e-mail · telefone · sms
+              link · texto · wi-fi · pix · e-mail · telefone · sms · whatsapp
             </span>
           </div>
 
@@ -109,15 +109,15 @@ export default function Home() {
             e prontos para imprimir.
           </h1>
 
-          <div className="mt-7 flex max-w-3xl flex-col gap-6 sm:mt-8 lg:flex-row lg:items-top lg:justify-between">
+          <div className="mt-7 flex max-w-5xl flex-col gap-6 sm:mt-8 lg:flex-row lg:items-top lg:justify-between">
             <p className="max-w-xl text-pretty text-[15px] leading-relaxed text-ink-soft sm:text-base">
               Escolha o conteúdo, ajuste cores, formato dos módulos e adicione
               seu logotipo. O QR Code aparece na hora e o arquivo é gerado no
               seu dispositivo — em PNG nítido ou SVG vetorial.
             </p>
-            <ul className="flex flex-col gap-x-5 gap-y-2 text-[13px] font-medium text-ink-soft">
+            <ul className="grid grid-cols-2 gap-y-2 text-[13px] font-medium text-ink-soft">
               {FEATURES.map((feature) => (
-                <li key={feature} className="inline-flex items-center gap-1.5">
+                <li key={feature} className="inline-flex items-center justify-start gap-2 ">
                   <span aria-hidden="true" className="size-1.5 rounded-full bg-ink/70" />
                   {feature}
                 </li>

@@ -1,3 +1,4 @@
+import { buildPixPayload } from "./pix";
 import type {
   ContentFieldErrors,
   ContentForms,
@@ -11,31 +12,38 @@ export const CONTENT_TYPES: readonly ContentType[] = [
   "url",
   "text",
   "wifi",
+  "pix",
   "email",
   "phone",
   "sms",
+  "whatsapp",
 ];
 
 export const CONTENT_TYPE_LABELS: Record<ContentType, string> = {
   url: "Link",
   text: "Texto",
   wifi: "Wi-Fi",
+  pix: "PIX",
   email: "E-mail",
   phone: "Telefone",
   sms: "SMS",
+  whatsapp: "WhatsApp",
 };
 
 export const TEXT_MAX_LENGTH = 2500;
 export const EMAIL_BODY_MAX_LENGTH = 1500;
 export const SMS_MESSAGE_MAX_LENGTH = 480;
+export const WHATSAPP_MESSAGE_MAX_LENGTH = 500;
 
 export const INITIAL_FORMS: ContentForms = {
   url: { url: "" },
   text: { text: "" },
   wifi: { ssid: "", password: "", security: "WPA", hidden: false },
+  pix: { key: "", name: "", city: "", amount: "", description: "" },
   email: { to: "", subject: "", body: "" },
   phone: { number: "" },
   sms: { number: "", message: "" },
+  whatsapp: { number: "", message: "" },
 };
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -220,6 +228,51 @@ function buildSms(forms: ContentForms["sms"]): PayloadResult {
   return { value: `SMSTO:${normalized}:${forms.message}`, errors: {} };
 }
 
+function normalizeWhatsappNumber(raw: string): string | null {
+  const trimmed = raw.trim();
+
+  if (!trimmed || !PHONE_CHARS_RE.test(trimmed)) return null;
+
+  const digits = trimmed.replace(/\D/g, "");
+  if (!/^\d{8,15}$/.test(digits)) return null;
+
+  return digits;
+}
+
+/**
+ * Monta o link oficial de conversa do WhatsApp. O número precisa ter DDI
+ * (somente dígitos) e a mensagem é opcional.
+ */
+function buildWhatsapp(forms: ContentForms["whatsapp"]): PayloadResult {
+  const raw = forms.number.trim();
+
+  if (!raw) {
+    return {
+      value: null,
+      errors: { whatsappNumber: "Informe o número do WhatsApp." },
+    };
+  }
+
+  const digits = normalizeWhatsappNumber(raw);
+  if (!digits) {
+    return {
+      value: null,
+      errors: {
+        whatsappNumber:
+          "Digite um número válido com DDI (país). Ex.: +55 85 98666-7394.",
+      },
+    };
+  }
+
+  const message = forms.message.trim();
+  const textParam = message ? `=${encodeURIComponent(message)}` : "";
+
+  return {
+    value: `https://api.whatsapp.com/send/?phone=${digits}&text${textParam}&type=phone_number&app_absent=0`,
+    errors: {},
+  };
+}
+
 /** Constrói o payload do tipo ativo e devolve erros por campo, sem lançar exceções. */
 export function buildPayload(
   type: ContentType,
@@ -232,12 +285,16 @@ export function buildPayload(
       return buildText(forms.text.text);
     case "wifi":
       return buildWifi(forms.wifi);
+    case "pix":
+      return buildPixPayload(forms.pix);
     case "email":
       return buildEmail(forms.email);
     case "phone":
       return buildPhone(forms.phone);
     case "sms":
       return buildSms(forms.sms);
+    case "whatsapp":
+      return buildWhatsapp(forms.whatsapp);
   }
 }
 

@@ -10,13 +10,16 @@ export const metadata: Metadata = {
     template: "%s · QR Studio",
   },
   description:
-    "Crie QR Codes de link, texto, Wi-Fi, e-mail, telefone e SMS com cores, estilos, logotipo e download em PNG ou SVG. Tudo acontece no seu navegador — nada é enviado.",
+    "Crie QR Codes de link, texto, Wi-Fi, PIX, e-mail, telefone, SMS e WhatsApp com cores, estilos, logotipo e download em PNG ou SVG. Tudo acontece no seu navegador — nada é enviado.",
   applicationName: "QR Studio",
   keywords: [
     "gerador de QR Code",
     "QR Code grátis",
     "QR Code personalizado",
     "QR Code Wi-Fi",
+    "QR Code PIX",
+    "QR Code Pix estático",
+    "QR Code WhatsApp",
     "QR Code com logo",
     "baixar QR Code PNG",
     "QR Code SVG",
@@ -33,7 +36,7 @@ export const metadata: Metadata = {
     siteName: "QR Studio",
     title: "QR Studio — Gerador de QR Code grátis, bonito e privado",
     description:
-      "QR Codes de link, texto, Wi-Fi, e-mail, telefone e SMS com visual sob medida. 100% gerado no seu navegador, sem cadastro e sem envio de dados.",
+      "QR Codes de link, texto, Wi-Fi, PIX, e-mail, telefone, SMS e WhatsApp com visual sob medida. 100% gerado no seu navegador, sem cadastro e sem envio de dados.",
   },
   twitter: {
     card: "summary",

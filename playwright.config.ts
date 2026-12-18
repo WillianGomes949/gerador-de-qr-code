@@ -1,5 +1,10 @@
 import { defineConfig, devices } from "@playwright/test";
 
+// Permite reutilizar um servidor de desenvolvimento já aberto em outra porta
+// (ex.: PW_PORT=3000) sem derrubá-lo.
+const PORT = process.env.PW_PORT ?? "3100";
+const BASE_URL = `http://localhost:${PORT}`;
+
 export default defineConfig({
   testDir: "./e2e",
   fullyParallel: true,
@@ -9,7 +14,7 @@ export default defineConfig({
   timeout: 60_000,
   expect: { timeout: 15_000 },
   use: {
-    baseURL: "http://localhost:3100",
+    baseURL: BASE_URL,
     trace: "retain-on-failure",
     locale: "pt-BR",
     viewport: { width: 1440, height: 1000 },
@@ -21,8 +26,8 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: "npm run dev -- --port 3100",
-    url: "http://localhost:3100",
+    command: `npm run dev -- --port ${PORT}`,
+    url: BASE_URL,
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,
   },

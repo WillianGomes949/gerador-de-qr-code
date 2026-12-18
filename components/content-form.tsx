@@ -5,8 +5,11 @@ import {
   CircleAlert,
   Eye,
   EyeOff,
+  KeyRound,
+  Landmark,
   Link as LinkIcon,
   Mail,
+  MessageCircle,
   MessageSquare,
   Phone,
   Type,
@@ -19,8 +22,17 @@ import {
   EMAIL_BODY_MAX_LENGTH,
   SMS_MESSAGE_MAX_LENGTH,
   TEXT_MAX_LENGTH,
+  WHATSAPP_MESSAGE_MAX_LENGTH,
   WIFI_SECURITY_OPTIONS,
 } from "@/lib/qr/content";
+import {
+  PIX_CITY_MAX_LENGTH,
+  PIX_DESCRIPTION_MAX_LENGTH,
+  PIX_KEY_LABELS,
+  PIX_NAME_MAX_LENGTH,
+  getPixDescriptionLimit,
+  normalizePixKey,
+} from "@/lib/qr/pix";
 import type {
   ContentFieldErrors,
   ContentForms,
@@ -37,9 +49,11 @@ const TYPE_ICONS: Record<ContentType, typeof LinkIcon> = {
   url: LinkIcon,
   text: Type,
   wifi: Wifi,
+  pix: Landmark,
   email: Mail,
   phone: Phone,
   sms: MessageSquare,
+  whatsapp: MessageCircle,
 };
 
 export interface ContentFormProps {
@@ -466,6 +480,257 @@ function SmsFields({ value, numberError, onChange, onBlurNumber }: SmsFieldsProp
   );
 }
 
+interface WhatsappFieldsProps {
+  value: ContentForms["whatsapp"];
+  numberError: string | null;
+  onChange: (patch: Partial<ContentForms["whatsapp"]>) => void;
+  onBlurNumber: () => void;
+}
+
+function WhatsappFields({
+  value,
+  numberError,
+  onChange,
+  onBlurNumber,
+}: WhatsappFieldsProps) {
+  const numberInvalid = Boolean(numberError);
+  const hint =
+    "Inclua o código do país (DDI). Ao escanear, o WhatsApp abre a conversa com a mensagem pronta.";
+
+  return (
+    <div className="space-y-4">
+      <FieldShell
+        id="whatsapp-number"
+        label="Número do WhatsApp (com DDI)"
+        hint={hint}
+        error={numberError}
+      >
+        <div className="relative">
+          <Phone
+            aria-hidden="true"
+            className="pointer-events-none absolute left-3.5 top-1/2 size-4.25 -translate-y-1/2 text-ink/35"
+          />
+          <input
+            id="whatsapp-number"
+            name="whatsapp-number"
+            type="tel"
+            inputMode="tel"
+            autoComplete="tel"
+            placeholder="+55 85 98666-7394"
+            value={value.number}
+            onChange={(event) => onChange({ number: event.target.value })}
+            onBlur={onBlurNumber}
+            aria-invalid={numberInvalid || undefined}
+            aria-describedby={describedBy("whatsapp-number", numberError, hint)}
+            className={controlClass(numberInvalid, { extra: "pl-10" })}
+          />
+        </div>
+      </FieldShell>
+
+      <FieldShell
+        id="whatsapp-message"
+        label="Mensagem (opcional)"
+        aside={`${value.message.length}/${WHATSAPP_MESSAGE_MAX_LENGTH}`}
+      >
+        <textarea
+          id="whatsapp-message"
+          name="whatsapp-message"
+          rows={3}
+          maxLength={WHATSAPP_MESSAGE_MAX_LENGTH}
+          placeholder="Mensagem que já chega escrita no WhatsApp..."
+          value={value.message}
+          onChange={(event) => onChange({ message: event.target.value })}
+          className={controlClass(false, { multiline: true })}
+        />
+      </FieldShell>
+    </div>
+  );
+}
+
+interface PixFieldsProps {
+  value: ContentForms["pix"];
+  keyError: string | null;
+  nameError: string | null;
+  cityError: string | null;
+  amountError: string | null;
+  descriptionError: string | null;
+  onChange: (patch: Partial<ContentForms["pix"]>) => void;
+  onBlurKey: () => void;
+  onBlurName: () => void;
+  onBlurCity: () => void;
+  onBlurAmount: () => void;
+  onBlurDescription: () => void;
+}
+
+function PixFields({
+  value,
+  keyError,
+  nameError,
+  cityError,
+  amountError,
+  descriptionError,
+  onChange,
+  onBlurKey,
+  onBlurName,
+  onBlurCity,
+  onBlurAmount,
+  onBlurDescription,
+}: PixFieldsProps) {
+  const keyInvalid = Boolean(keyError);
+  const nameInvalid = Boolean(nameError);
+  const cityInvalid = Boolean(cityError);
+  const amountInvalid = Boolean(amountError);
+  const descriptionInvalid = Boolean(descriptionError);
+  const detectedKey = value.key.trim() ? normalizePixKey(value.key) : null;
+  const keyKind =
+    detectedKey?.kind && !detectedKey.error
+      ? PIX_KEY_LABELS[detectedKey.kind]
+      : null;
+  const descriptionLimit = getPixDescriptionLimit(value.key);
+  const keyHint = "CPF, CNPJ, e-mail, telefone com +55 ou chave aleatória.";
+  const amountHint = "Deixe vazio para o pagador digitar o valor no app.";
+
+  return (
+    <div className="space-y-4">
+      <FieldShell
+        id="pix-key"
+        label="Chave Pix"
+        hint={keyHint}
+        error={keyError}
+        aside={keyKind ? `Detectada: ${keyKind}` : undefined}
+      >
+        <div className="relative">
+          <KeyRound
+            aria-hidden="true"
+            className="pointer-events-none absolute left-3.5 top-1/2 size-4.25 -translate-y-1/2 text-ink/35"
+          />
+          <input
+            id="pix-key"
+            name="pix-key"
+            type="text"
+            autoComplete="off"
+            autoCapitalize="none"
+            spellCheck={false}
+            placeholder="exemplo@email.com ou +55 85 98666-7394"
+            value={value.key}
+            onChange={(event) => onChange({ key: event.target.value })}
+            onBlur={onBlurKey}
+            aria-invalid={keyInvalid || undefined}
+            aria-describedby={describedBy("pix-key", keyError, keyHint)}
+            className={controlClass(keyInvalid, { extra: "pl-10" })}
+          />
+        </div>
+      </FieldShell>
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <FieldShell id="pix-name" label="Nome do recebedor" error={nameError}>
+          <input
+            id="pix-name"
+            name="pix-name"
+            type="text"
+            autoComplete="name"
+            maxLength={PIX_NAME_MAX_LENGTH}
+            placeholder="Seu nome ou empresa"
+            value={value.name}
+            onChange={(event) => onChange({ name: event.target.value })}
+            onBlur={onBlurName}
+            aria-invalid={nameInvalid || undefined}
+            aria-describedby={nameError ? "pix-name-error" : undefined}
+            className={controlClass(nameInvalid)}
+          />
+        </FieldShell>
+
+        <FieldShell id="pix-city" label="Cidade" error={cityError}>
+          <input
+            id="pix-city"
+            name="pix-city"
+            type="text"
+            autoComplete="address-level2"
+            maxLength={PIX_CITY_MAX_LENGTH}
+            placeholder="Sua cidade"
+            value={value.city}
+            onChange={(event) => onChange({ city: event.target.value })}
+            onBlur={onBlurCity}
+            aria-invalid={cityInvalid || undefined}
+            aria-describedby={cityError ? "pix-city-error" : undefined}
+            className={controlClass(cityInvalid)}
+          />
+        </FieldShell>
+      </div>
+
+      <p className="text-xs leading-relaxed text-muted">
+        Nome e cidade são gravados em maiúsculas e sem acentos, como os apps de
+        banco esperam.
+      </p>
+
+      <FieldShell
+        id="pix-amount"
+        label="Valor (opcional)"
+        hint={amountHint}
+        error={amountError}
+      >
+        <div className="relative">
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 font-mono text-xs font-medium text-ink/45"
+          >
+            R$
+          </span>
+          <input
+            id="pix-amount"
+            name="pix-amount"
+            type="text"
+            inputMode="decimal"
+            autoComplete="off"
+            placeholder="0,00"
+            value={value.amount}
+            onChange={(event) => onChange({ amount: event.target.value })}
+            onBlur={onBlurAmount}
+            aria-invalid={amountInvalid || undefined}
+            aria-describedby={describedBy("pix-amount", amountError, amountHint)}
+            className={controlClass(amountInvalid, { extra: "pl-10" })}
+          />
+        </div>
+      </FieldShell>
+
+      <FieldShell
+        id="pix-description"
+        label="Descrição (opcional)"
+        hint={`Aparece para quem paga. Máximo de ${PIX_DESCRIPTION_MAX_LENGTH} caracteres; com chaves longas, o limite diminui.`}
+        error={descriptionError}
+        aside={`${value.description.length}/${descriptionLimit}`}
+      >
+        <textarea
+          id="pix-description"
+          name="pix-description"
+          rows={2}
+          maxLength={PIX_DESCRIPTION_MAX_LENGTH}
+          placeholder="Ex.: Pedido 42, mensalidade, doação..."
+          value={value.description}
+          onChange={(event) => onChange({ description: event.target.value })}
+          onBlur={onBlurDescription}
+          aria-invalid={descriptionInvalid || undefined}
+          aria-describedby={describedBy(
+            "pix-description",
+            descriptionError,
+            "hint",
+          )}
+          className={controlClass(descriptionInvalid, { multiline: true })}
+        />
+      </FieldShell>
+
+      <p className="rounded-xl border border-ink/10 bg-lime/15 px-3.5 py-3 text-xs leading-relaxed text-ink-soft">
+        <strong className="font-semibold text-ink">
+          QR Pix estático e reutilizável.
+        </strong>{" "}
+        A chave fica visível para quem escanear e o pagamento não é confirmado
+        aqui. Para cobrança com valor travado e confirmação, use a API Pix do seu
+        banco ou PSP.
+      </p>
+    </div>
+  );
+}
+
 export function ContentForm({
   activeType,
   forms,
@@ -489,7 +754,7 @@ export function ContentForm({
 
       <fieldset>
         <legend className="sr-only">Tipo de conteúdo</legend>
-        <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
+        <div className="grid grid-cols-4 gap-2">
           {CONTENT_TYPES.map((type) => {
             const Icon = TYPE_ICONS[type];
             const active = activeType === type;
@@ -498,7 +763,7 @@ export function ContentForm({
               <label
                 key={type}
                 className={cn(
-                  "group relative flex cursor-pointer select-none flex-col items-center justify-center gap-1.5 rounded-2xl border px-2 py-2.5 text-xs font-medium transition-all duration-200 has-focus-visible:ring-2 hasfocus-visible:ring-ink has-focus-visible:ring-offset-2 has-focus-visible:ring-offset-card",
+                  "group relative flex cursor-pointer select-none flex-col items-center justify-center gap-1.5 rounded-2xl border px-2 py-2.5 text-xs font-medium transition-all duration-200 has-focus-visible:ring-2 has-focus-visible:ring-ink has-focus-visible:ring-offset-2 has-focus-visible:ring-offset-card",
                   active
                     ? "border-ink bg-ink text-white shadow-[0_12px_24px_-14px_rgba(14,17,22,0.75)]"
                     : "border-ink/10 bg-white/60 text-ink-soft hover:-translate-y-0.5 hover:border-ink/25 hover:bg-white hover:text-ink",
@@ -557,6 +822,23 @@ export function ContentForm({
           />
         ) : null}
 
+        {activeType === "pix" ? (
+          <PixFields
+            value={forms.pix}
+            keyError={errorFor("pixKey")}
+            nameError={errorFor("pixName")}
+            cityError={errorFor("pixCity")}
+            amountError={errorFor("pixAmount")}
+            descriptionError={errorFor("pixDescription")}
+            onChange={(patch) => onUpdate("pix", patch)}
+            onBlurKey={() => onBlurField("pixKey")}
+            onBlurName={() => onBlurField("pixName")}
+            onBlurCity={() => onBlurField("pixCity")}
+            onBlurAmount={() => onBlurField("pixAmount")}
+            onBlurDescription={() => onBlurField("pixDescription")}
+          />
+        ) : null}
+
         {activeType === "email" ? (
           <EmailFields
             value={forms.email}
@@ -581,6 +863,15 @@ export function ContentForm({
             numberError={errorFor("smsNumber")}
             onChange={(patch) => onUpdate("sms", patch)}
             onBlurNumber={() => onBlurField("smsNumber")}
+          />
+        ) : null}
+
+        {activeType === "whatsapp" ? (
+          <WhatsappFields
+            value={forms.whatsapp}
+            numberError={errorFor("whatsappNumber")}
+            onChange={(patch) => onUpdate("whatsapp", patch)}
+            onBlurNumber={() => onBlurField("whatsappNumber")}
           />
         ) : null}
       </div>

@@ -1,4 +1,12 @@
-export type ContentType = "url" | "text" | "wifi" | "email" | "phone" | "sms";
+export type ContentType =
+  | "url"
+  | "text"
+  | "wifi"
+  | "pix"
+  | "email"
+  | "phone"
+  | "sms"
+  | "whatsapp";
 
 export type WifiSecurity = "WPA" | "WEP" | "nopass";
 
@@ -20,13 +28,28 @@ export interface SmsForm {
   message: string;
 }
 
+export interface WhatsappForm {
+  number: string;
+  message: string;
+}
+
+export interface PixForm {
+  key: string;
+  name: string;
+  city: string;
+  amount: string;
+  description: string;
+}
+
 export interface ContentForms {
   url: { url: string };
   text: { text: string };
   wifi: WifiForm;
+  pix: PixForm;
   email: EmailForm;
   phone: { number: string };
   sms: SmsForm;
+  whatsapp: WhatsappForm;
 }
 
 /** Field keys used for blur tracking and inline error mapping. */
@@ -37,7 +60,13 @@ export type FieldKey =
   | "wifiPassword"
   | "emailTo"
   | "phoneNumber"
-  | "smsNumber";
+  | "smsNumber"
+  | "whatsappNumber"
+  | "pixKey"
+  | "pixName"
+  | "pixCity"
+  | "pixAmount"
+  | "pixDescription";
 
 export type ContentFieldErrors = Partial<Record<FieldKey, string>>;
 
