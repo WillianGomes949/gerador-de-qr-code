@@ -1,0 +1,114 @@
+@import "tailwindcss";
+
+@theme {
+  --color-paper: #f2eee3;
+  --color-paper-deep: #e8e1d1;
+  --color-card: #fbf9f3;
+  --color-ink: #0e1116;
+  --color-ink-soft: #39404a;
+  --color-muted: #676c74;
+  --color-lime: #c9f24d;
+  --color-success: #116b43;
+  --color-danger: #b42318;
+  --color-warning: #8a5300;
+
+  --shadow-card:
+    0 1px 0 0 rgba(14, 17, 22, 0.03), 0 28px 56px -36px rgba(14, 17, 22, 0.32);
+
+  --font-sans:
+    var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system, "Segoe UI",
+    sans-serif;
+  --font-mono:
+    var(--font-geist-mono), ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+
+@layer base {
+  :root {
+    color-scheme: light;
+  }
+
+  html {
+    scroll-behavior: smooth;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    min-height: 100dvh;
+    background-color: var(--color-paper);
+    background-image:
+      radial-gradient(1100px 620px at 88% -10%, rgba(201, 242, 77, 0.28), transparent 62%),
+      radial-gradient(900px 560px at -12% 8%, rgba(255, 255, 255, 0.7), transparent 60%),
+      radial-gradient(760px 520px at 50% 110%, rgba(232, 225, 209, 0.9), transparent 65%);
+    background-attachment: fixed;
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  ::selection {
+    background-color: var(--color-lime);
+    color: var(--color-ink);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 2px;
+  }
+
+  input[type="color"] {
+    -webkit-appearance: none;
+    appearance: none;
+  }
+
+  button,
+  label,
+  select,
+  summary {
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+
+@layer utilities {
+  .dot-grid-soft {
+    background-image: radial-gradient(rgba(14, 17, 22, 0.2) 1.1px, transparent 1.1px);
+    background-size: 16px 16px;
+    mask-image: radial-gradient(ellipse at center, black 30%, transparent 78%);
+    -webkit-mask-image: radial-gradient(ellipse at center, black 30%, transparent 78%);
+  }
+
+  .text-balance {
+    text-wrap: balance;
+  }
+
+  .text-pretty {
+    text-wrap: pretty;
+  }
+}
+
+@keyframes form-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
